@@ -1,0 +1,152 @@
+version: '3.8'
+
+services:
+  userapi:
+    extends: 
+      file: ./user/docker-compose.yml
+      service: userapi
+    restart: always
+    networks:
+      - gpc
+  usercache:
+    container_name: usercache
+    image: redis:7.0.2-alpine
+    command: /bin/sh -c 'redis-server --appendonly yes --requirepass SOIFNVWPISN'
+    restart: always
+    volumes:
+      - ../usercache:/data
+    environment:
+      - CACHE_PASSWORD=SOIFNVWPISN
+    ports:
+      - 127.0.0.1:6379:6379
+    networks:
+      - USER_SERVICE_NETWORK
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  userdb:
+    container_name: userdb
+    image: postgres:latest
+    restart: always
+    environment:
+      - POSTGRES_PASSWORD=root
+      - POSTGRES_USER=postgres
+    ports:
+      - 127.0.0.1:5432:5432
+    networks:
+      - USER_SERVICE_NETWORK
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  gateway:
+    container_name: gateway
+    image: golang:latest
+    depends_on:
+      - userapi
+      - authapi
+      - exchangeapi
+    command: >
+      bash -c "cd /go/gitlab.com/jakinss321/api-getway &&
+      go mod tidy &&
+      go run ./cmd/api"
+    restart: always
+    volumes:
+      - ./:/go/gitlab.com/jakinss321/api-getway
+    ports:
+      - 8080:8080
+    networks:
+      - gpc
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  authapi:
+    extends: 
+      file: ./auth/docker-compose.yml
+      service: authapi
+    depends_on:
+      - userapi
+    restart: always
+    networks:
+      - gpc
+  authcache:
+    container_name: authcache
+    image: redis:7.0.2-alpine
+    command: /bin/sh -c 'redis-server --appendonly yes --requirepass SOIFNVWPISN'
+    restart: always
+    volumes:
+      - ../authcache:/data
+    environment:
+      - CACHE_PASSWORD=SOIFNVWPISN
+    ports:
+      - 127.0.0.1:6380:6379
+    networks:
+      - AUTH_SERVICE_NETWORK
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+  authdb:
+    container_name: authdb
+    image: postgres:latest
+    restart: always
+    environment:
+      - POSTGRES_PASSWORD=root
+      - POSTGRES_USER=postgres
+    ports:
+      - 127.0.0.1:5433:5432
+    networks:
+      - AUTH_SERVICE_NETWORK
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+  exchangeapi:
+    extends: 
+      file: ./exchange/docker-compose.yml
+      service: exchangeapi
+    depends_on:
+      - userapi
+      - rabbitmq
+    restart: always
+    networks:
+      - gpc
+  exchangedb:
+    container_name: exchangedb
+    image: postgres:latest
+    restart: always
+    environment:
+      - POSTGRES_PASSWORD=root
+      - POSTGRES_USER=postgres
+    ports:
+      - 127.0.0.1:5434:5432
+    networks:
+      - EXCHANGE_SERVICE_NETWORK
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+  rabbitmq:
+    container_name: rabbitmq
+    image: rabbitmq:latest
+    hostname: rabbitmq
+    ports:
+      - 5672:5672
+      - 15672:15672
+    networks:
+      - gpc
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+networks:
+    gpc:
+      external: true
+    USER_SERVICE_NETWORK:
+    AUTH_SERVICE_NETWORK:
+    EXCHANGE_SERVICE_NETWORK:
