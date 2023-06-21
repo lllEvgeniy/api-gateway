@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  authapi:
+    build:
+      context: ./
+      dockerfile: Dockerfile
+    image: authapi:latest
+    container_name: authapi
+    restart: always
+    volumes:
+      - ./config:/app/config
+    environment:
+      - VIRTUAL_HOST=example.com
+      - LETSENCRYPT_HOST=example.com
+      - VIRTUAL_PORT=8082
+      - REPOSITORY=gitlab.com/jakinss321/api-getway/auth
+    ports:
+      - 0.0.0.0:8082:8082
+    networks:
+      - AUTH_SERVICE_NETWORK
+      - gpc
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+networks:
+  AUTH_SERVICE_NETWORK:
+    external:
+      name: AUTH_SERVICE_NETWORK
+  gpc:
+    name: gpc
