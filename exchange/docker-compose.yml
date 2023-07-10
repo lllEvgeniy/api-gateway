@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  exchangeapi:
+    build:
+      context: ./
+      dockerfile: Dockerfile
+    image: exchangeapi:latest
+    container_name: exchangeapi
+    restart: always
+    volumes:
+      - ./config:/app/config
+    environment:
+      - VIRTUAL_HOST=example.com
+      - LETSENCRYPT_HOST=example.com
+      - VIRTUAL_PORT=8083
+      - REPOSITORY=gitlab.com/jakinss321/api-getway/exchange
+    ports:
+      - 0.0.0.0:8082:8083
+    networks:
+      - EXCHANGE_SERVICE_NETWORK
+      - gpc
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+networks:
+  EXCHANGE_SERVICE_NETWORK:
+    external:
+      name: EXCHANGE_SERVICE_NETWORK
+  gpc:
+    name: gpc
