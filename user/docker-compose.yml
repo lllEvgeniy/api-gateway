@@ -1,0 +1,34 @@
+version: '3.8'
+
+services:
+  userapi:
+    build:
+      context: ./
+      dockerfile: Dockerfile
+    image: userapi:latest
+    container_name: userapi
+    restart: always
+    volumes:
+      - ./config:/app/config
+    environment:
+      - VIRTUAL_HOST=example.com
+      - LETSENCRYPT_HOST=example.com
+      - VIRTUAL_PORT=8081
+      - REPOSITORY=gitlab.com/jakinss321/api-getway/user
+    ports:
+      - 0.0.0.0:8081:8081
+    networks:
+      - USER_SERVICE_NETWORK
+      - gpc
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+
+networks:
+  USER_SERVICE_NETWORK:
+    external:
+      name: USER_SERVICE_NETWORK
+  gpc:
+    name: gpc
